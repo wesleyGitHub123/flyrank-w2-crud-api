@@ -1,5 +1,11 @@
 import fastapi
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+
+class NewTask(BaseModel):
+    title: str | None = None
+    description: str | None = None
+    
 
 app = fastapi.FastAPI()
 
@@ -26,3 +32,19 @@ def get_task(id: int):
         if task["id"] == id:
             return task
     return JSONResponse(status_code=404, content={"error": f"Task {id} not found"})
+
+
+@app.post("/tasks", status_code=201)
+def create_task(task: NewTask):
+
+    if not task.title or not task.title.strip():
+        return JSONResponse(status_code=400, content={"error": "Please add a valid title"})
+
+    
+    new_task = {"id": (max(task["id"] for task in tasks) + 1), "title": task.title, "description" : task.description, "done": False}
+
+    tasks.append(new_task)
+
+    return new_task
+
+
