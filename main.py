@@ -1,11 +1,16 @@
 import fastapi
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
 
 class NewTask(BaseModel):
     title: str | None = None
     description: str | None = None
     
+class TaskUpdate(BaseModel):
+    done: bool | None = None
+    title: str | None = None
+
+
 
 app = fastapi.FastAPI()
 
@@ -41,10 +46,32 @@ def create_task(task: NewTask):
         return JSONResponse(status_code=400, content={"error": "Please add a valid title"})
 
     
-    new_task = {"id": (max(task["id"] for task in tasks) + 1), "title": task.title, "description" : task.description, "done": False}
+    new_task = {"id": (max((task["id"] for task in tasks), default=0) + 1), "title": task.title, "description" : task.description, "done": False}
 
     tasks.append(new_task)
 
     return new_task
 
 
+@app.put("/tasks/{id}")
+def update_task(id: int, task_update:TaskUpdate):
+    if (task_update.title is None and task_update.done is None) or (task_update.title is not  None and not task_update.title.strip()):
+        return JSONResponse(status_code=400, content = {"error": "Task isn't valid"})
+
+    for task in tasks:
+        if task["id"] == id:
+            if task_update.done is not None:
+                task["done"] = task_update.done
+            if task_update.title:
+                task["title"] = task_update.title
+            return task
+            
+    return JSONResponse(status_code=404, content = {"error": "Id isn't valid"})
+
+@app.delete("/tasks/{id}")
+def delete_task(id: int):
+    for task in tasks:
+        if task["id"] == id:
+            tasks.remove(task)
+            return Response(status_code=204)
+    return JSONResponse(status_code=404, content = {"error": "Id isn't valid"})
