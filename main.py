@@ -19,19 +19,19 @@ tasks = [
     {"id": 2, "title": "Task 2", "description": "This is task 2", "done": True},
     {"id": 3, "title": "Task 3", "description": "This is task 3", "done": False},]
 
-@app.get("/")
+@app.get("/", summary="Server name and version")
 def read_root():
     return {"name": "Task API", "version": "1.0", "endpoints": ["/tasks"]}
 
-@app.get("/health")
+@app.get("/health",summary="Check health")
 def read_health():
     return {"status": "ok"}
 
-@app.get("/tasks")
+@app.get("/tasks", summary="List all tasks")
 def get_tasks():
     return tasks
 
-@app.get("/tasks/{id}")
+@app.get("/tasks/{id}", summary="Get one task by id")
 def get_task(id: int):
     for task in tasks:
         if task["id"] == id:
@@ -39,7 +39,7 @@ def get_task(id: int):
     return JSONResponse(status_code=404, content={"error": f"Task {id} not found"})
 
 
-@app.post("/tasks", status_code=201)
+@app.post("/tasks", status_code=201, summary="Create a task")
 def create_task(task: NewTask):
 
     if not task.title or not task.title.strip():
@@ -53,7 +53,7 @@ def create_task(task: NewTask):
     return new_task
 
 
-@app.put("/tasks/{id}")
+@app.put("/tasks/{id}", summary="Update a task's title and/or done")
 def update_task(id: int, task_update:TaskUpdate):
     if (task_update.title is None and task_update.done is None) or (task_update.title is not  None and not task_update.title.strip()):
         return JSONResponse(status_code=400, content = {"error": "Task isn't valid"})
@@ -68,7 +68,7 @@ def update_task(id: int, task_update:TaskUpdate):
             
     return JSONResponse(status_code=404, content = {"error": "Id isn't valid"})
 
-@app.delete("/tasks/{id}")
+@app.delete("/tasks/{id}", status_code=204, summary="Delete a task")
 def delete_task(id: int):
     for task in tasks:
         if task["id"] == id:
