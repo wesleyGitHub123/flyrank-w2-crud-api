@@ -21,6 +21,11 @@ conn.commit()
 conn.close()
 
 app = fastapi.FastAPI()
+def get_conn():
+    conn = sqlite3.connect("tasks.db")
+    conn.row_factory = sqlite3.Row
+    return conn
+
 
 tasks = [
     {"id": 1, "title": "Task 1", "description": "This is task 1", "done": False},
@@ -37,14 +42,22 @@ def read_health():
 
 @app.get("/tasks", summary="List all tasks")
 def get_tasks():
-    return tasks
+    conn = get_conn()
+    rows = conn.execute("SELECT * FROM tasks").fetchall()
+    conn.close()
+    return [{"id": r["id"], "title": r["title"], "description": r["description"], "done": bool(r["done"])} for r in rows]
+
 
 @app.get("/tasks/{id}", summary="Get one task by id")
+
 def get_task(id: int):
-    for task in tasks:
-        if task["id"] == id:
-            return task
-    return JSONResponse(status_code=404, content={"error": f"Task {id} not found"})
+    conn = get_conn()
+    row = conn.execute("SELECT * FROM tasks WHERE id = ?", (id,)).fetchone()
+    conn.close()
+    if row is None:
+        return JSONResponse(status_code=404, content={"error": f"Task {id} not found"})
+    return {"id": row["id"], "title": row["title"], "description": row["description"], "done": bool(row["done"])}
+
 
 
 @app.post("/tasks", status_code=201, summary="Create a task")
