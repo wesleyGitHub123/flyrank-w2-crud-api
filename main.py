@@ -27,10 +27,6 @@ def get_conn():
     return conn
 
 
-tasks = [
-    {"id": 1, "title": "Task 1", "description": "This is task 1", "done": False},
-    {"id": 2, "title": "Task 2", "description": "This is task 2", "done": True},
-    {"id": 3, "title": "Task 3", "description": "This is task 3", "done": False},]
 
 @app.get("/", summary="Server name and version")
 def read_root():
@@ -83,20 +79,22 @@ def update_task(id: int, task_update:TaskUpdate):
     if (task_update.title is None and task_update.done is None) or (task_update.title is not  None and not task_update.title.strip()):
         return JSONResponse(status_code=400, content = {"error": "Task isn't valid"})
 
-    for task in tasks:
-        if task["id"] == id:
-            if task_update.done is not None:
-                task["done"] = task_update.done
-            if task_update.title:
-                task["title"] = task_update.title
-            return task
+    conn = get_conn()
+    cur = conn.execute("UPDATE tasks SET title =  COALESCE(?, title), done = COALESCE(?, done) WHERE id = ?", (task_update.title,  task_update.done, id))
+    count = cur.rowcount
+    row = conn.execute("SELECT * FROM tasks WHERE id = ?", (id,)).fetchone()
+    conn.commit()
+    conn.close()
             
-    return JSONResponse(status_code=404, content = {"error": "Id isn't valid"})
+    return JSONResponse(status_code=404, content = {"error": "Id isn't valid"}) if count <= 0 else {"id": row["id"], "title": row["title"], "description": row["description"], "done": bool(row["done"])}  
 
 @app.delete("/tasks/{id}", status_code=204, summary="Delete a task")
 def delete_task(id: int):
-    for task in tasks:
-        if task["id"] == id:
-            tasks.remove(task)
-            return Response(status_code=204)
-    return JSONResponse(status_code=404, content = {"error": "Id isn't valid"})
+    conn = get_conn()
+    row = conn.execute("SELECT * FROM tasks WHERE id = ?", (id,)).fetchone()
+    cur = conn.execute("DELETE FROM tasks WHERE id = ?", (id,))
+    count = cur.rowcount
+    conn.commit()
+    conn.close()
+
+    return JSONResponse(status_code=404, content = {"error": "Id isn't valid"}) if count <= 0 else {"id": row["id"], "title": row["title"], "description": row["description"], "done": bool(row["done"])}  
