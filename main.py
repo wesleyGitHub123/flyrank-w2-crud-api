@@ -66,12 +66,16 @@ def create_task(task: NewTask):
     if not task.title or not task.title.strip():
         return JSONResponse(status_code=400, content={"error": "Please add a valid title"})
 
-    
-    new_task = {"id": (max((task["id"] for task in tasks), default=0) + 1), "title": task.title, "description" : task.description, "done": False}
+    conn = get_conn()
+    cur = conn.execute("INSERT INTO tasks (title, description, done) VALUES  (?, ?, ?)", (task.title, task.description, False))
+    new_id = cur.lastrowid
+    row = conn.execute("SELECT * FROM tasks WHERE id = ?", (new_id,)).fetchone()
+    conn.commit()
+    conn.close()
 
-    tasks.append(new_task)
 
-    return new_task
+   
+    return {"id": row["id"], "title": row["title"], "description": row["description"], "done": bool(row["done"])}
 
 
 @app.put("/tasks/{id}", summary="Update a task's title and/or done")
