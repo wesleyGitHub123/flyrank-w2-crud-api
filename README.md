@@ -1,7 +1,15 @@
 # Task API
 
-A CRUD API for a to-do list, built with FastAPI for the FlyRank Backend track (Week 2). Tasks live in an in-memory
-list: there is no database, so every restart resets the data to the three example tasks.
+A CRUD API for a to-do list, built with FastAPI for the FlyRank Backend track. Week 2 built the API on an in-memory
+list. Week 3 moved the storage to SQLite: the endpoints, request bodies and responses are unchanged, but tasks now
+survive a server restart.
+
+## Why SQLite
+
+- It's one file (`tasks.db`). No database server to install, start or configure.
+- Python ships with it (`import sqlite3`), so the project needs nothing extra.
+- It writes to disk, so data survives restarts, which the in-memory list couldn't do.
+- It's enough for one API on one machine. A shared, multi-server setup would need something like Postgres.
 
 ## Run it
 
@@ -24,6 +32,20 @@ fastapi dev main.py
 
 It serves on http://localhost:8000. Interactive docs are at http://localhost:8000/docs.
 
+## The database
+
+- **File:** `tasks.db`, next to `main.py`. It's created automatically the first time the server starts. No setup
+  step.
+- **Table:** `tasks (id INTEGER PRIMARY KEY, title TEXT NOT NULL, description TEXT, done BOOLEAN NOT NULL DEFAULT 0)`,
+  created on startup if it's missing.
+- **Seed data:** on startup the server counts the rows, and inserts three example tasks only when the table is empty.
+  Restarting doesn't duplicate them.
+- **Not in git:** `tasks.db` is in `.gitignore`, so every clone starts with a fresh database. To reset your data,
+  stop the server, delete `tasks.db` and start it again.
+- SQLite stores `done` as `0`/`1`. The API converts it back to `false`/`true`, so responses look the same as in
+  Week 2.
+- Every query uses `?` placeholders. Client input is never pasted into the SQL text.
+
 ## Endpoints
 
 | Method | Path | What it does | Status codes |
@@ -44,7 +66,7 @@ A task looks like `{"id": 1, "title": "...", "description": "..." or null, "done
 
 400 and 404 errors are JSON: `{"error": "<message>"}`.
 
-The server assigns ids (highest existing id + 1) and sets `done` to `false` on create. Clients can't set either.
+SQLite assigns ids on create, and `done` starts as `false`. Clients can't set either.
 
 ## Example
 
@@ -67,6 +89,15 @@ In Windows PowerShell 5.1, JSON quotes get stripped. Use `curl.exe --%` and esca
 ```powershell
 curl.exe --% -i -X POST http://localhost:8000/tasks -H "Content-Type: application/json" -d "{\"title\":\"Buy milk\"}"
 ```
+
+## SQL by hand
+
+I opened `tasks.db` in [DB Browser for SQLite](https://sqlitebrowser.org/) and ran queries directly against it. The
+API reflects the changes on its next request, with no restart, because both read the same file.
+
+`SELECT COUNT(*) FROM tasks;` returned 7, the same number of tasks my API listed.
+
+![DB Browser for SQLite running queries against tasks.db](docs/db-browser.png)
 
 ## Swagger UI
 
