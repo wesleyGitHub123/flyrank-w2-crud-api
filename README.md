@@ -24,6 +24,12 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
+Start Postgres in Docker (needs Docker Desktop running; the volume `taskdata` keeps the data):
+
+```bash
+docker run --name taskdb -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=tasks -p 5432:5432 -v taskdata:/var/lib/postgresql/data -d postgres:17
+```
+
 Start the server:
 
 ```bash
