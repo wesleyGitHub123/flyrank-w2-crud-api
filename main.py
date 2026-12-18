@@ -18,8 +18,7 @@ def get_conn():
     conn.row_factory = sqlite3.Row
     return conn
 
-
-
+    
 @app.get("/", summary="Server name and version")
 def read_root():
     return {"name": "Task API", "version": "1.0", "endpoints": ["/tasks"]}
@@ -30,21 +29,15 @@ def read_health():
 
 @app.get("/tasks", summary="List all tasks")
 def get_tasks():
-    conn = get_conn()
-    rows = conn.execute("SELECT * FROM tasks").fetchall()
-    conn.close()
-    return [{"id": r["id"], "title": r["title"], "description": r["description"], "done": bool(r["done"])} for r in rows]
+    return repository.get_all_tasks()
 
 
 @app.get("/tasks/{id}", summary="Get one task by id")
-
 def get_task(id: int):
-    conn = get_conn()
-    row = conn.execute("SELECT * FROM tasks WHERE id = ?", (id,)).fetchone()
-    conn.close()
+    row = repository.get_task(id)
     if row is None:
         return JSONResponse(status_code=404, content={"error": f"Task {id} not found"})
-    return {"id": row["id"], "title": row["title"], "description": row["description"], "done": bool(row["done"])}
+    return row
 
 
 

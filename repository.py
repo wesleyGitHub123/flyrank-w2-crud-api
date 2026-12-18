@@ -1,5 +1,6 @@
 import os, psycopg
 from dotenv import load_dotenv
+from psycopg.rows import dict_row
 
 load_dotenv()                                  # reads .env into environment variables
 URL = os.environ["DATABASE_URL"]               # crashes loudly if missing: good
@@ -13,3 +14,11 @@ def init_db():
             conn.execute("INSERT INTO tasks (title, description, done) VALUES (%s, %s, %s)", ("Task2", "Buy Eggs", False))
             conn.execute("INSERT INTO tasks (title, description, done) VALUES (%s, %s, %s)", ("Task3", "Buy Flour", False))
     return None
+
+def get_all_tasks():
+    with psycopg.connect(URL, row_factory=dict_row) as conn:
+        return conn.execute("SELECT * FROM tasks").fetchall()
+
+def get_task(id):
+    with psycopg.connect(URL, row_factory=dict_row) as conn:
+        return conn.execute("SELECT * FROM tasks WHERE id = %s", (id,)).fetchone()
