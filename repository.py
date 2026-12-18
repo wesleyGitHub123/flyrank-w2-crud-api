@@ -22,3 +22,17 @@ def get_all_tasks():
 def get_task(id):
     with psycopg.connect(URL, row_factory=dict_row) as conn:
         return conn.execute("SELECT * FROM tasks WHERE id = %s", (id,)).fetchone()
+
+def create_task(title, description):
+    with psycopg.connect(URL, row_factory=dict_row) as conn:
+        return conn.execute("INSERT INTO tasks (title, description, done) VALUES (%s, %s, %s) RETURNING *", (title, description, False)).fetchone() 
+
+def delete_task(id):
+    with psycopg.connect(URL, row_factory=dict_row) as conn:
+            return conn.execute("DELETE FROM tasks WHERE id = %s RETURNING *", (id,)).fetchone()
+
+def update_task(id, title, done):
+     with psycopg.connect(URL, row_factory=dict_row) as conn:
+                return conn.execute("UPDATE tasks SET title =  COALESCE (%s, title), done = COALESCE (%s, done) WHERE id = %s RETURNING *", (title, done, id)).fetchone()
+    
+    
