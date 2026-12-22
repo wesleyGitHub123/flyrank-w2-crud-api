@@ -48,15 +48,15 @@ own `localhost`.
 | File | Role |
 |---|---|
 | `main.py` | The routes: validation, status codes. No SQL. |
-| `repository.py` | Every database line: connect, create table, seed, and one function per operation |
+| `repository.py` | Connects to PostgreSQL, runs `init.sql` at API startup, and implements CRUD |
+| `init.sql` | Creates the tasks table if missing and inserts three example tasks when the table is empty |
 | `Dockerfile` | Builds the API image (Python 3.12 slim, installs `requirements.txt`, runs `fastapi run`) |
 | `compose.yaml` | Two services, `api` and `db` (`postgres:17`), plus the `taskdata` volume |
 | `.env.example` | The variables to set, with placeholders |
 
 - **Table:** `tasks (id SERIAL PRIMARY KEY, title TEXT, description TEXT, done BOOLEAN)`, created on startup if missing.
 - **Seed:** three example tasks, inserted only when the table is empty. Restarts don't duplicate them.
-- **Queries:** every query is parameterized (`%s` placeholders in psycopg). Client input never becomes part of the SQL
-  text.
+- **Queries:** queries that take client input pass it as parameters using psycopg's `%s` placeholders.
 - **Startup order:** the database has a health check (`pg_isready`), and the API waits for it to report healthy before
   starting. Without that, the API started while Postgres was still initializing and crashed on the first run.
 
